@@ -1,45 +1,74 @@
-import "common_Types.ns"
+import "common_types.ns"
 
-packet Point< T, Y >
- {
-    x : T
-    y : Y
-}
+// ---- type aliases ----
 
 type UserID = u64
 
-enum Color : UserID {
+// ---- enums with explicit values ----
+
+enum Color : u32 {
     RED,
     GREEN,
     BLUE
 }
 
+enum ConfigType : u8 {
+    PRIVATE = 0,
+    SHARED = 1,
+    CLOUD = 2
+}
+
+// ---- generic packet ----
+
+packet Point<T, Y> {
+    x: T
+    y: Y
+}
+
+// ---- @internal: nested-only, no opcode, no shuffle ----
+
+@internal
 packet MyString {
     Size: u64
     Data: []u8
     Some: [2]u16
 }
 
-packet MyString1 {
-    Size: u64
-    Data: []u8
-    Some: [2]u16
-}   
+// ---- direction annotations ----
 
-packet UserAuthRequest {
-    Nickname: MyString
+@client
+packet UpdateConfig {
+    id: u64
+    content: MyString
 }
 
+@server
+packet UpdateConfigResp {
+    config_type: ConfigType
+}
+
+@both
+packet Ping {}
+
+@server
+packet UserInfoResp {
+    id: u64
+    username: MyString
+    avatar_url: ?MyString // null or string
+    expire_time: ?u64
+}
+
+// inheritance
 packet AnotherValveDetect : Base {
-    AmountOfVMT : u64
+    AmountOfVMT: u64
     MagicServerValue: u32
 }
 
-
-
+@client
 packet FinalPacket : Base {
-    MyPoint: Point < f64, i32 >
+    MyPoint: Point<f64, i32>
     SomeMagicValue: u64
     MySlice: []u32
     NameOfDeveloper: MyString
 }
+

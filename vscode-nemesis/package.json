@@ -1,0 +1,70 @@
+{
+  "name": "nemesis-lang",
+  "displayName": "Nemesis Protocol Language",
+  "description": "Syntax highlighting, completions, diagnostics for .ns protocol files",
+  "version": "0.1.0",
+  "publisher": "nemesis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Programming Languages"],
+  "activationEvents": ["onLanguage:nemesis"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "nemesis",
+        "aliases": ["Nemesis", "nemesis"],
+        "extensions": [".ns"],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icon.png",
+          "dark": "./icon.png"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "nemesis",
+        "scopeName": "source.nemesis",
+        "path": "./syntaxes/nemesis.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "nemesis",
+        "path": "./snippets/nemesis.json"
+      }
+    ],
+    "configuration": {
+      "title": "Nemesis",
+      "properties": {
+        "nemesis.pythonPath": {
+          "type": "string",
+          "default": "python",
+          "description": "Path to Python interpreter for parser diagnostics"
+        },
+        "nemesis.parserPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to nemesis codegen directory (containing nemesis_parser/)"
+        },
+        "nemesis.enableDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable real-time parse error diagnostics"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0",
+    "@types/node": "^18.0.0",
+    "typescript": "^5.0.0",
+    "@vscode/vsce": "^2.0.0"
+  }
+}

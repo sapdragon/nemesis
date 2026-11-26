@@ -1,6 +1,9 @@
 import os
 from jinja2 import Environment, FileSystemLoader
-from ..ast_nodes import Program, Packet, Enum, TypeAlias, Field, DataType
+from ..ast_nodes import (
+    Program, Packet, Enum, EnumValue, TypeAlias, Field, DataType, Direction,
+)
+
 
 class CGenerator:
     def __init__(self, output_dir):
@@ -8,16 +11,18 @@ class CGenerator:
         self.env = Environment(
             loader=FileSystemLoader(os.path.join(os.path.dirname(__file__), 'templates')),
             trim_blocks=True,
-            lstrip_blocks=True
+            lstrip_blocks=True,
         )
         self.env.globals.update({
             'isinstance': isinstance,
             'Enum': Enum,
+            'EnumValue': EnumValue,
             'Packet': Packet,
             'TypeAlias': TypeAlias,
             'Field': Field,
             'DataType': DataType,
-            'c_generator': self
+            'Direction': Direction,
+            'c_generator': self,
         })
 
     def generate(self, ast: Program):
@@ -31,37 +36,34 @@ class CGenerator:
     def _generate_header_file(self, ast: Program):
         template = self.env.get_template('packet.h.jinja2')
         output = template.render(program=ast)
-        with open(os.path.join(self.output_dir, 'nemesis_packets.h'), 'w') as f:
+        with open(os.path.join(self.output_dir, 'nemesis_packets.h'), 'w', encoding='utf-8') as f:
             f.write(output)
 
     def _generate_source_file(self, ast: Program):
         template = self.env.get_template('packet.c.jinja2')
         output = template.render(program=ast)
-        with open(os.path.join(self.output_dir, 'nemesis_packets.c'), 'w') as f:
+        with open(os.path.join(self.output_dir, 'nemesis_packets.c'), 'w', encoding='utf-8') as f:
             f.write(output)
 
     @staticmethod
     def c_type(field: Field) -> str:
-        if field.data_type.is_array:
-            base_type = CGenerator.c_type(Field(name='', data_type=DataType(field.data_type.name)))
-            if field.data_type.array_size is not None:
-                return f"{base_type} [{field.data_type.array_size}]"
-            else:
-                return f"{base_type}*"
-        if field.data_type.name in ['u8', 'u16', 'u32', 'u64']:
-            return f"uint{field.data_type.name[1:]}_t"
-        elif field.data_type.name in ['i8', 'i16', 'i32', 'i64']:
-            return f"int{field.data_type.name[1:]}_t"
-        elif field.data_type.name == 'f32':
-            return 'float'
-        elif field.data_type.name == 'f64':
-            return 'double'
-        elif field.data_type.name == 'bool':
-            return 'bool'
-        elif field.data_type.name == 'string':
-            return 'char*'
-        else:
-            return field.data_type.name
+        return CGenerator._resolve_c_type(field.data_type)
+
+    @staticmethod
+    def _resolve_c_type(dt: DataType) -> str:
+        if dt.is_array:
+            base = CGenerator._resolve_c_type(DataType(dt.name))
+            if dt.array_size is not None:
+                return f"{base} [{dt.array_size}]"
+            return f"{base}*"
+
+        type_map = {
+            'u8': 'uint8_t', 'u16': 'uint16_t', 'u32': 'uint32_t', 'u64': 'uint64_t',
+            'i8': 'int8_t', 'i16': 'int16_t', 'i32': 'int32_t', 'i64': 'int64_t',
+            'f32': 'float', 'f64': 'double',
+            'bool': 'bool', 'string': 'char*',
+        }
+        return type_map.get(dt.name, dt.name)
 
     @staticmethod
     def c_default_value(field: Field) -> str:
@@ -69,13 +71,21 @@ class CGenerator:
             return ''
         if isinstance(field.default_value, str):
             return f' = "{field.default_value}"'
-        elif isinstance(field.default_value, bool):
+        if isinstance(field.default_value, bool):
             return f' = {"true" if field.default_value else "false"}'
-        else:
-            return f' = {field.default_value}'
+        return f' = {field.default_value}'
 
     @staticmethod
     def generic_type_name(packet: Packet) -> str:
         if packet.generic_params:
             return f"{packet.name}_{'_'.join(packet.generic_params)}"
         return packet.name
+
+    @staticmethod
+    def direction_comment(packet: Packet) -> str:
+        labels = {
+            Direction.CLIENT: "client -> server",
+            Direction.SERVER: "server -> client",
+            Direction.BOTH: "bidirectional",
+        }
+        return labels.get(packet.direction, "")

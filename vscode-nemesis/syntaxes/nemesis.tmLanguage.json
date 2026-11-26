@@ -1,0 +1,143 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Nemesis",
+  "scopeName": "source.nemesis",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#import-statement" },
+    { "include": "#annotation" },
+    { "include": "#enum-declaration" },
+    { "include": "#packet-declaration" },
+    { "include": "#type-alias" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#builtin-types" },
+    { "include": "#constants" },
+    { "include": "#optional-marker" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.nemesis",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.nemesis",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "beginCaptures": { "0": { "name": "punctuation.definition.comment.begin.nemesis" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.comment.end.nemesis" } }
+        }
+      ]
+    },
+    "annotation": {
+      "patterns": [
+        {
+          "match": "(@)(client|server|both|internal)\\b",
+          "captures": {
+            "1": { "name": "punctuation.definition.annotation.nemesis" },
+            "2": { "name": "entity.other.attribute-name.nemesis" }
+          }
+        },
+        {
+          "match": "(@)(\\w+)",
+          "captures": {
+            "1": { "name": "punctuation.definition.annotation.nemesis" },
+            "2": { "name": "invalid.illegal.unknown-annotation.nemesis" }
+          }
+        }
+      ]
+    },
+    "import-statement": {
+      "match": "(import)\\s+(\"[^\"]*\")",
+      "captures": {
+        "1": { "name": "keyword.control.import.nemesis" },
+        "2": { "name": "string.quoted.double.nemesis" }
+      }
+    },
+    "packet-declaration": {
+      "patterns": [
+        {
+          "match": "(packet)\\s+([A-Za-z_]\\w*)\\s*(<[^>]*>)?\\s*(:)\\s*([A-Za-z_]\\w*)",
+          "captures": {
+            "1": { "name": "keyword.other.packet.nemesis" },
+            "2": { "name": "entity.name.type.packet.nemesis" },
+            "3": { "name": "entity.name.type.generic.nemesis" },
+            "4": { "name": "punctuation.separator.inheritance.nemesis" },
+            "5": { "name": "entity.other.inherited-class.nemesis" }
+          }
+        },
+        {
+          "match": "(packet)\\s+([A-Za-z_]\\w*)\\s*(<[^>]*>)?",
+          "captures": {
+            "1": { "name": "keyword.other.packet.nemesis" },
+            "2": { "name": "entity.name.type.packet.nemesis" },
+            "3": { "name": "entity.name.type.generic.nemesis" }
+          }
+        }
+      ]
+    },
+    "enum-declaration": {
+      "match": "(enum)\\s+([A-Za-z_]\\w*)\\s*(:)\\s*([A-Za-z_]\\w*)",
+      "captures": {
+        "1": { "name": "keyword.other.enum.nemesis" },
+        "2": { "name": "entity.name.type.enum.nemesis" },
+        "3": { "name": "punctuation.separator.nemesis" },
+        "4": { "name": "support.type.nemesis" }
+      }
+    },
+    "type-alias": {
+      "match": "(type)\\s+([A-Za-z_]\\w*)\\s*(=)\\s*([A-Za-z_]\\w*)",
+      "captures": {
+        "1": { "name": "keyword.other.type-alias.nemesis" },
+        "2": { "name": "entity.name.type.alias.nemesis" },
+        "3": { "name": "keyword.operator.assignment.nemesis" },
+        "4": { "name": "support.type.nemesis" }
+      }
+    },
+    "builtin-types": {
+      "match": "\\b(u8|u16|u32|u64|i8|i16|i32|i64|f32|f64|bool|string)\\b",
+      "name": "support.type.primitive.nemesis"
+    },
+    "constants": {
+      "match": "\\b(true|false)\\b",
+      "name": "constant.language.nemesis"
+    },
+    "optional-marker": {
+      "match": "\\?(?=[A-Za-z_])",
+      "name": "keyword.operator.optional.nemesis"
+    },
+    "strings": {
+      "name": "string.quoted.double.nemesis",
+      "begin": "\"",
+      "end": "\"",
+      "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.nemesis" } },
+      "endCaptures": { "0": { "name": "punctuation.definition.string.end.nemesis" } },
+      "patterns": [
+        {
+          "name": "constant.character.escape.nemesis",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "numbers": {
+      "match": "\\b(0[xX][0-9a-fA-F]+|[0-9]+)\\b",
+      "name": "constant.numeric.nemesis"
+    },
+    "punctuation": {
+      "patterns": [
+        { "match": "\\{", "name": "punctuation.section.block.begin.nemesis" },
+        { "match": "\\}", "name": "punctuation.section.block.end.nemesis" },
+        { "match": "\\[", "name": "punctuation.section.bracket.begin.nemesis" },
+        { "match": "\\]", "name": "punctuation.section.bracket.end.nemesis" },
+        { "match": "<", "name": "punctuation.section.angle.begin.nemesis" },
+        { "match": ">", "name": "punctuation.section.angle.end.nemesis" },
+        { "match": ":", "name": "punctuation.separator.nemesis" },
+        { "match": ",", "name": "punctuation.separator.comma.nemesis" },
+        { "match": "=", "name": "keyword.operator.assignment.nemesis" }
+      ]
+    }
+  }
+}

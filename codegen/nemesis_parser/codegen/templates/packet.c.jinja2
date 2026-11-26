@@ -2,6 +2,8 @@
 #include <string.h>
 
 {% for packet in program.declarations if isinstance(packet, Packet) and not packet.generic_params %}
+/* {{ c_generator.direction_comment(packet) }} */
+
 void {{ packet.name }}_init({{ packet.name }}* packet) {
     memset(packet, 0, sizeof({{ packet.name }}));
     {% for field in packet.fields if field.default_value is not none %}
@@ -9,21 +11,45 @@ void {{ packet.name }}_init({{ packet.name }}* packet) {
     {% endfor %}
 }
 
+{% if packet.direction == Direction.CLIENT or packet.direction == Direction.BOTH %}
 void {{ packet.name }}_serialize(const {{ packet.name }}* packet, uint8_t* buffer, size_t* size) {
     size_t offset = 0;
     {% for field in packet.fields %}
+    {% if field.data_type.is_optional %}
+    /* optional: {{ field.name }} */
+    memcpy(buffer + offset, &packet->has_{{ field.name }}, 1);
+    offset += 1;
+    if (packet->has_{{ field.name }}) {
+        memcpy(buffer + offset, &packet->{{ field.name }}, sizeof(packet->{{ field.name }}));
+        offset += sizeof(packet->{{ field.name }});
+    }
+    {% else %}
     memcpy(buffer + offset, &packet->{{ field.name }}, sizeof(packet->{{ field.name }}));
     offset += sizeof(packet->{{ field.name }});
+    {% endif %}
     {% endfor %}
     *size = offset;
 }
+{% endif %}
 
+{% if packet.direction == Direction.SERVER or packet.direction == Direction.BOTH %}
 void {{ packet.name }}_deserialize({{ packet.name }}* packet, const uint8_t* buffer, size_t size) {
     size_t offset = 0;
     {% for field in packet.fields %}
+    {% if field.data_type.is_optional %}
+    /* optional: {{ field.name }} */
+    memcpy(&packet->has_{{ field.name }}, buffer + offset, 1);
+    offset += 1;
+    if (packet->has_{{ field.name }}) {
+        memcpy(&packet->{{ field.name }}, buffer + offset, sizeof(packet->{{ field.name }}));
+        offset += sizeof(packet->{{ field.name }});
+    }
+    {% else %}
     memcpy(&packet->{{ field.name }}, buffer + offset, sizeof(packet->{{ field.name }}));
     offset += sizeof(packet->{{ field.name }});
+    {% endif %}
     {% endfor %}
 }
+{% endif %}
 
 {% endfor %}

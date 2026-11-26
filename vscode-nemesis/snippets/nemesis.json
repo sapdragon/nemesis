@@ -1,0 +1,71 @@
+{
+  "Packet": {
+    "prefix": "packet",
+    "body": [
+      "${1|@client,@server,@both,@internal|}",
+      "packet ${2:Name} {",
+      "\t${3:field}: ${4|u8,u16,u32,u64,i8,i16,i32,i64,f32,f64,bool,string|}",
+      "}"
+    ],
+    "description": "Define a new packet"
+  },
+  "Packet with inheritance": {
+    "prefix": "packet-extends",
+    "body": [
+      "${1|@client,@server,@both|}",
+      "packet ${2:Name} : ${3:Parent} {",
+      "\t${4:field}: ${5|u8,u16,u32,u64,string|}",
+      "}"
+    ],
+    "description": "Define a packet with inheritance"
+  },
+  "Generic packet": {
+    "prefix": "packet-generic",
+    "body": [
+      "packet ${1:Name}<${2:T}> {",
+      "\t${3:field}: ${2:T}",
+      "}"
+    ],
+    "description": "Define a generic packet"
+  },
+  "Enum": {
+    "prefix": "enum",
+    "body": [
+      "enum ${1:Name} : ${2|u8,u16,u32,u64|} {",
+      "\t${3:VALUE} = ${4:0},",
+      "\t${5:VALUE2} = ${6:1}",
+      "}"
+    ],
+    "description": "Define an enum with explicit values"
+  },
+  "Type alias": {
+    "prefix": "type",
+    "body": "type ${1:Name} = ${2|u8,u16,u32,u64,i8,i16,i32,i64,f32,f64,bool,string|}",
+    "description": "Define a type alias"
+  },
+  "Import": {
+    "prefix": "import",
+    "body": "import \"${1:file.ns}\"",
+    "description": "Import another .ns file"
+  },
+  "Field": {
+    "prefix": "field",
+    "body": "${1:name}: ${2|u8,u16,u32,u64,i8,i16,i32,i64,f32,f64,bool,string|}",
+    "description": "Add a field"
+  },
+  "Optional field": {
+    "prefix": "?field",
+    "body": "${1:name}: ?${2|u8,u16,u32,u64,string|}",
+    "description": "Add an optional field"
+  },
+  "Slice field": {
+    "prefix": "slice",
+    "body": "${1:name}: []${2|u8,u16,u32,u64|}",
+    "description": "Add a slice (variable-length array) field"
+  },
+  "Fixed array field": {
+    "prefix": "array",
+    "body": "${1:name}: [${2:size}]${3|u8,u16,u32,u64|}",
+    "description": "Add a fixed-size array field"
+  }
+}

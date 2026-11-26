@@ -5,42 +5,60 @@
 #include <stdbool.h>
 #include <string.h>
 
+/* -- enums ------------------------------------------------- */
+
 {% for enum in program.declarations if isinstance(enum, Enum) %}
 typedef enum {
-    {% for value in enum.values %}
-    {{ enum.name }}_{{ value }}{% if not loop.last %},{% endif %}
+    {% for val in enum.values %}
+    {{ enum.name }}_{{ val.name }} = {{ val.value }}{% if not loop.last %},{% endif %}
 
     {% endfor %}
 } {{ enum.name }};
 
 {% endfor %}
 
+/* -- type aliases ------------------------------------------- */
+
 {% for alias in program.declarations if isinstance(alias, TypeAlias) %}
 typedef {{ c_generator.c_type(Field(name='', data_type=alias.aliased_type)) }} {{ alias.name }};
 
 {% endfor %}
 
+/* -- packets ------------------------------------------------ */
+
 {% for packet in program.declarations if isinstance(packet, Packet) %}
 {% if packet.generic_params %}
+/* generic: {{ packet.name }}<{{ packet.generic_params | join(', ') }}> ({{ c_generator.direction_comment(packet) }}) */
 #define {{ c_generator.generic_type_name(packet) }}({% for param in packet.generic_params %}{{ param }}{% if not loop.last %}, {% endif %}{% endfor %}) \
 typedef struct { \
     {% for field in packet.fields %}
+    {% if field.data_type.is_optional %}
+    uint8_t has_{{ field.name }}; \
+    {% endif %}
     {{ c_generator.c_type(field) }} {{ field.name }}{% if field.bit_size is not none %}:{{ field.bit_size }}{% endif %}{{ c_generator.c_default_value(field) }}; \
     {% endfor %}
 } {{ packet.name }}_##{% for param in packet.generic_params %}{{ param }}##{% endfor %}
 
 {% else %}
+/* {{ c_generator.direction_comment(packet) }} */
 typedef struct {
     {% for field in packet.fields %}
+    {% if field.data_type.is_optional %}
+    uint8_t has_{{ field.name }};
+    {% endif %}
     {{ c_generator.c_type(field) }} {{ field.name }}{% if field.bit_size is not none %}:{{ field.bit_size }}{% endif %}{{ c_generator.c_default_value(field) }};
     {% endfor %}
 } {{ packet.name }};
 
-void {{ packet.name }}_init({{ packet.name }}* packet);
+{% if packet.direction == Direction.CLIENT or packet.direction == Direction.BOTH %}
 void {{ packet.name }}_serialize(const {{ packet.name }}* packet, uint8_t* buffer, size_t* size);
+{% endif %}
+{% if packet.direction == Direction.SERVER or packet.direction == Direction.BOTH %}
 void {{ packet.name }}_deserialize({{ packet.name }}* packet, const uint8_t* buffer, size_t size);
+{% endif %}
+void {{ packet.name }}_init({{ packet.name }}* packet);
 {% endif %}
 
 {% endfor %}
 
-#endif // NEMESIS_PACKETS_H
+#endif /* NEMESIS_PACKETS_H */

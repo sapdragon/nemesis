@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(py generate_code.py example.ns /tmp/nemesis_all --seed 1337 --lang cpp)",
+      "Bash(cp /tmp/nemesis_all/cpp/protocol.hpp test/cpp_test/)",
+      "Bash(clang++ -std=c++20 -Wall -Wextra -o test_protocol main.cpp)",
+      "Bash(npm install:*)",
+      "Read(//c/Users/User/AppData/Local/Temp/claude/c--Users-User-Documents-GitHub-nemesis/c1db67c4-ea3b-478f-8b64-ad1876894462/tasks/**)",
+      "Bash(npx tsc:*)"
+    ]
+  }
+}

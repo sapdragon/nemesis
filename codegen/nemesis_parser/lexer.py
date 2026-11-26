@@ -1,5 +1,5 @@
-import re
 from .exceptions import LexerError
+
 
 class Token:
     def __init__(self, type, value, line, column):
@@ -11,6 +11,11 @@ class Token:
     def __repr__(self):
         return f"Token({self.type}, {self.value}, line={self.line}, col={self.column})"
 
+
+KEYWORDS = {'packet', 'import', 'type', 'enum'}
+SYMBOLS = '{}[]<>:,=?'
+
+
 class Lexer:
     def __init__(self, text):
         self.text = text
@@ -21,70 +26,87 @@ class Lexer:
     def tokenize(self):
         tokens = []
         while self.pos < len(self.text):
-            if self.text[self.pos].isspace():
+            ch = self.text[self.pos]
+
+            if ch.isspace():
                 self.advance()
-            elif self.text[self.pos] == '/' and self.pos + 1 < len(self.text):
-                if self.text[self.pos + 1] == '/':
+            elif ch == '/' and self.pos + 1 < len(self.text):
+                next_ch = self.text[self.pos + 1]
+                if next_ch == '/':
                     self.skip_line_comment()
-                elif self.text[self.pos + 1] == '*':
+                elif next_ch == '*':
                     self.skip_block_comment()
                 else:
-                    self.error("Unexpected character")
+                    self.error(f"Unexpected character: /")
+            elif ch == '@':
+                tokens.append(self.annotation())
+            elif ch.isalpha() or ch == '_':
+                tokens.append(self.identifier())
+            elif ch.isdigit():
+                tokens.append(self.number())
+            elif ch == '"':
+                tokens.append(self.string())
+            elif ch in SYMBOLS:
+                tokens.append(self.symbol())
             else:
-                tokens.append(self.get_next_token())
+                self.error(f"Unexpected character: {ch}")
+
         tokens.append(Token('EOF', None, self.line, self.column))
         return tokens
 
-    def get_next_token(self):
-        if self.text[self.pos].isalpha() or self.text[self.pos] == '_':
-            return self.identifier()
-        elif self.text[self.pos].isdigit():
-            return self.number()
-        elif self.text[self.pos] == '"':
-            return self.string()
-        elif self.text[self.pos] in '{}[]<>:,=':
-            return self.symbol()
-        else:
-            self.error(f"Unexpected character: {self.text[self.pos]}")
-
-    def identifier(self):
+    def annotation(self):
+        line, col = self.line, self.column
+        self.advance()  # skip @
+        if not (self.pos < len(self.text) and (self.text[self.pos].isalpha() or self.text[self.pos] == '_')):
+            self.error("Expected annotation name after @")
         start = self.pos
         while self.pos < len(self.text) and (self.text[self.pos].isalnum() or self.text[self.pos] == '_'):
             self.advance()
         value = self.text[start:self.pos]
-        if value in ['packet', 'import', 'type', 'enum']:
-            return Token(value.upper(), value, self.line, self.column - (self.pos - start))
-        return Token('IDENTIFIER', value, self.line, self.column - (self.pos - start))
+        return Token('ANNOTATION', value, line, col)
+
+    def identifier(self):
+        start = self.pos
+        line, col = self.line, self.column
+        while self.pos < len(self.text) and (self.text[self.pos].isalnum() or self.text[self.pos] == '_'):
+            self.advance()
+        value = self.text[start:self.pos]
+        if value in KEYWORDS:
+            return Token(value.upper(), value, line, col)
+        return Token('IDENTIFIER', value, line, col)
 
     def number(self):
         start = self.pos
+        line, col = self.line, self.column
         while self.pos < len(self.text) and self.text[self.pos].isdigit():
             self.advance()
-        return Token('NUMBER', int(self.text[start:self.pos]), self.line, self.column - (self.pos - start))
+        return Token('NUMBER', int(self.text[start:self.pos]), line, col)
 
     def string(self):
+        line, col = self.line, self.column
         start = self.pos
-        self.advance()  # Skip opening quote
+        self.advance()  # skip opening quote
         while self.pos < len(self.text) and self.text[self.pos] != '"':
             if self.text[self.pos] == '\\':
-                self.advance()  # Skip escape character
+                self.advance()
             self.advance()
         if self.pos >= len(self.text):
             self.error("Unterminated string")
-        self.advance()  # Skip closing quote
-        return Token('STRING', self.text[start:self.pos], self.line, self.column - (self.pos - start))
+        self.advance()  # skip closing quote
+        return Token('STRING', self.text[start:self.pos], line, col)
 
     def symbol(self):
-        char = self.text[self.pos]
+        ch = self.text[self.pos]
+        line, col = self.line, self.column
         self.advance()
-        return Token(char, char, self.line, self.column - 1)
+        return Token(ch, ch, line, col)
 
     def skip_line_comment(self):
         while self.pos < len(self.text) and self.text[self.pos] != '\n':
             self.advance()
 
     def skip_block_comment(self):
-        self.advance(2)  # Skip /*
+        self.advance(2)  # skip /*
         while self.pos < len(self.text) - 1:
             if self.text[self.pos] == '*' and self.text[self.pos + 1] == '/':
                 self.advance(2)
